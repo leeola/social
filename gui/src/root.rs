@@ -27,7 +27,7 @@ impl Root {
 
         let app_rail = cx.new(|cx| AppRail::new(app_state.clone(), cx));
         let chat_list = cx.new(|cx| ChatList::new(app_state.clone(), cx));
-        let chat_view = cx.new(|_| ChatView);
+        let chat_view = cx.new(|cx| ChatView::new(app_state.clone(), cx));
 
         Self {
             app_state,
