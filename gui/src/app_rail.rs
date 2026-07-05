@@ -4,10 +4,11 @@ use crate::{
     theme::{Theme, radius, space},
 };
 use gpui::{
-    Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, linear_color_stop, linear_gradient,
-    prelude::FluentBuilder, px,
+    Animation, AnimationExt, Context, Entity, InteractiveElement, IntoElement, ParentElement,
+    Render, StatefulInteractiveElement, Styled, Window, div, ease_out_quint, linear_color_stop,
+    linear_gradient, prelude::FluentBuilder, px,
 };
+use std::time::Duration;
 
 const RAIL_MODULES: [Module; 4] = [Module::Chat, Module::Gifs, Module::Wiki, Module::Calendar];
 
@@ -36,15 +37,16 @@ impl AppRail {
 
         div()
             .id(module.icon_name())
+            .relative()
             .size(px(44.))
             .flex()
             .items_center()
             .justify_center()
             .rounded(radius::MD)
             .cursor_pointer()
-            .when(active, |el| el.bg(theme.bg_selected))
             .when(!active, |el| el.hover(|style| style.bg(theme.bg_hover)))
             .active(|style| style.opacity(0.7))
+            .when(active, |el| el.child(active_indicator(module, theme)))
             .child(
                 icon(module.icon_name())
                     .w(px(22.))
@@ -115,4 +117,29 @@ impl Render for AppRail {
             .child(div().flex_1())
             .child(self.footer(theme))
     }
+}
+
+/// The filled accent backing behind the active module's icon.
+///
+/// Keyed by module so switching modules mounts a fresh element, replaying the
+/// fade-in "pop" on the newly active button. It sits behind the icon, and
+/// everything else in the rail stays quiet so this is the one moving detail.
+fn active_indicator(module: Module, theme: &Theme) -> impl IntoElement + use<> {
+    let index = match module {
+        Module::Chat => 0usize,
+        Module::Gifs => 1,
+        Module::Wiki => 2,
+        Module::Calendar => 3,
+    };
+
+    div()
+        .absolute()
+        .size_full()
+        .rounded(radius::MD)
+        .bg(theme.bg_selected)
+        .with_animation(
+            ("rail-active", index),
+            Animation::new(Duration::from_millis(200)).with_easing(ease_out_quint()),
+            |indicator, delta| indicator.opacity(delta),
+        )
 }
