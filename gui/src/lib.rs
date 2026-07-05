@@ -6,6 +6,7 @@ use gpui::{
 pub mod app_rail;
 pub mod app_state;
 pub mod assets;
+pub mod avatar;
 pub mod chat_list;
 pub mod chat_view;
 pub mod message;
