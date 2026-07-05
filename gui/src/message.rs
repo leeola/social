@@ -1,6 +1,54 @@
-use crate::theme::radius;
-use gpui::{Animation, AnimationExt, Hsla, IntoElement, ParentElement, Styled, div, linear, px};
+use crate::{
+    assets::icon,
+    mock_data::{Author, Chat, MediaKind, Message, MessageBody, ReadState},
+    theme::{Theme, radius, space},
+};
+use gpui::{
+    Animation, AnimationExt, AnyElement, FontWeight, Hsla, IntoElement, ParentElement, Styled, div,
+    linear, prelude::FluentBuilder, px, white,
+};
 use std::{f32::consts::PI, time::Duration};
+
+/// A single row in the message list.
+///
+/// A chat's messages are flattened into rows with date separators spliced in
+/// wherever the day changes, so the list element, its bottom-scroll
+/// anchoring, and consecutive-message grouping all work on one flat index.
+pub enum Row {
+    Message(Message),
+    DateSeparator(&'static str),
+}
+
+/// Flatten a chat's messages into display rows, inserting a date separator
+/// each time the day label changes.
+pub fn build_rows(chat: &Chat) -> Vec<Row> {
+    let mut rows = Vec::new();
+    let mut day: Option<&'static str> = None;
+
+    for message in &chat.messages {
+        let label = message.timestamp.day_label;
+        if day != Some(label) {
+            rows.push(Row::DateSeparator(label));
+            day = Some(label);
+        }
+        rows.push(Row::Message(message.clone()));
+    }
+
+    rows
+}
+
+/// Render the row at `ix` as a date separator or a message bubble.
+///
+/// `is_group` enables the per-sender name and avatar on incoming messages.
+pub fn render_message_row(rows: &[Row], ix: usize, is_group: bool, theme: &Theme) -> AnyElement {
+    match &rows[ix] {
+        Row::DateSeparator(label) => date_separator(label, theme),
+        Row::Message(message) => {
+            let (first, last) = grouping(rows, ix);
+            message_bubble(message, first, last, is_group, theme)
+        },
+    }
+}
 
 /// An animated three-dot "typing..." indicator.
 ///
@@ -33,4 +81,218 @@ fn typing_dot(index: usize, color: Hsla) -> impl IntoElement {
                 dot.opacity(0.35 + 0.65 * (PI * t).sin())
             },
         )
+}
+
+fn grouping(rows: &[Row], ix: usize) -> (bool, bool) {
+    let author = match &rows[ix] {
+        Row::Message(message) => &message.author,
+        Row::DateSeparator(_) => return (true, true),
+    };
+
+    let same = |row: Option<&Row>| matches!(row, Some(Row::Message(m)) if &m.author == author);
+    let first = ix == 0 || !same(rows.get(ix - 1));
+    let last = !same(rows.get(ix + 1));
+    (first, last)
+}
+
+fn date_separator(label: &'static str, theme: &Theme) -> AnyElement {
+    div()
+        .flex()
+        .justify_center()
+        .py(px(10.))
+        .child(
+            div()
+                .px(space::SM)
+                .py(px(3.))
+                .rounded(radius::PILL)
+                .bg(theme.bg_surface)
+                .text_size(Theme::METADATA.size)
+                .text_color(theme.text_secondary)
+                .child(label),
+        )
+        .into_any_element()
+}
+
+fn message_bubble(
+    message: &Message,
+    first: bool,
+    last: bool,
+    is_group: bool,
+    theme: &Theme,
+) -> AnyElement {
+    let outgoing = matches!(message.author, Author::Me);
+    let sender = match &message.author {
+        Author::Other { name } => Some(*name),
+        Author::Me => None,
+    };
+
+    let mut bubble = div()
+        .max_w(px(440.))
+        .flex()
+        .flex_col()
+        .gap(px(2.))
+        .px(space::SM)
+        .py(px(6.))
+        .rounded(radius::LG)
+        .bg(if outgoing {
+            theme.bubble_out
+        } else {
+            theme.bubble_in
+        });
+
+    if last {
+        bubble = if outgoing {
+            bubble.rounded_br(radius::TAIL)
+        } else {
+            bubble.rounded_bl(radius::TAIL)
+        };
+    }
+
+    if is_group
+        && first
+        && !outgoing
+        && let Some(name) = sender
+    {
+        bubble = bubble.child(
+            div()
+                .text_size(Theme::METADATA.size)
+                .font_weight(FontWeight::SEMIBOLD)
+                .text_color(name_color(name, theme))
+                .child(name),
+        );
+    }
+
+    bubble = bubble
+        .child(message_body(message, theme))
+        .child(metadata_row(message, outgoing, theme));
+
+    let pad_top = if first { px(12.) } else { px(2.) };
+
+    if outgoing {
+        div()
+            .flex()
+            .justify_end()
+            .px(space::MD)
+            .pt(pad_top)
+            .child(bubble)
+            .into_any_element()
+    } else {
+        let mut row = div()
+            .flex()
+            .items_end()
+            .gap(space::XS)
+            .px(space::MD)
+            .pt(pad_top);
+        if is_group {
+            row = row.child(if last {
+                sender_avatar(sender, theme)
+            } else {
+                div().w(px(28.)).flex_none().into_any_element()
+            });
+        }
+        row.child(bubble).into_any_element()
+    }
+}
+
+fn message_body(message: &Message, theme: &Theme) -> AnyElement {
+    match &message.body {
+        MessageBody::Text(text) => div()
+            .text_size(Theme::BODY.size)
+            .line_height(Theme::BODY.line_height)
+            .text_color(theme.text_primary)
+            .child(text.clone())
+            .into_any_element(),
+        MessageBody::Media { kind, caption } => {
+            let caption = *caption;
+            let label = match kind {
+                MediaKind::Photo => "Photo",
+                MediaKind::Video => "Video",
+            };
+            div()
+                .flex()
+                .flex_col()
+                .gap(px(2.))
+                .child(
+                    div()
+                        .text_size(Theme::BODY.size)
+                        .text_color(theme.text_secondary)
+                        .child(format!("[{label}]")),
+                )
+                .children(caption.map(|text| {
+                    div()
+                        .text_size(Theme::BODY.size)
+                        .text_color(theme.text_primary)
+                        .child(text)
+                }))
+                .into_any_element()
+        },
+    }
+}
+
+fn metadata_row(message: &Message, outgoing: bool, theme: &Theme) -> AnyElement {
+    div()
+        .flex()
+        .items_center()
+        .justify_end()
+        .gap(px(4.))
+        .child(
+            div()
+                .text_size(Theme::METADATA.size)
+                .text_color(theme.text_secondary)
+                .child(message.timestamp.time),
+        )
+        .when(outgoing, |el| {
+            el.child(tick_icon(message.read_state, theme))
+        })
+        .into_any_element()
+}
+
+fn tick_icon(read: ReadState, theme: &Theme) -> AnyElement {
+    let (name, color) = match read {
+        ReadState::Sent => ("check-single", theme.text_secondary),
+        ReadState::Delivered => ("check-double", theme.text_secondary),
+        ReadState::Read => ("check-double", theme.accent),
+    };
+
+    icon(name)
+        .w(px(15.))
+        .h(px(15.))
+        .text_color(color)
+        .into_any_element()
+}
+
+fn sender_avatar(name: Option<&str>, theme: &Theme) -> AnyElement {
+    let (initial, color) = match name {
+        Some(name) => (
+            name.chars()
+                .next()
+                .unwrap_or('?')
+                .to_uppercase()
+                .collect::<String>(),
+            name_color(name, theme),
+        ),
+        None => ("?".to_string(), theme.text_secondary),
+    };
+
+    div()
+        .size(px(28.))
+        .flex_none()
+        .rounded(radius::PILL)
+        .flex()
+        .items_center()
+        .justify_center()
+        .bg(color)
+        .text_color(white())
+        .text_size(px(12.))
+        .font_weight(FontWeight::SEMIBOLD)
+        .child(initial)
+        .into_any_element()
+}
+
+fn name_color(name: &str, theme: &Theme) -> Hsla {
+    let hash = name.bytes().fold(0u32, |acc, byte| {
+        acc.wrapping_mul(31).wrapping_add(u32::from(byte))
+    });
+    let palette = &theme.name_palette;
+    palette[hash as usize % palette.len()]
 }

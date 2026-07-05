@@ -2,34 +2,88 @@ use crate::{
     app_state::AppState,
     assets::icon,
     avatar::avatar_circle,
-    message::typing_dots,
-    mock_data::{Chat, ChatKind},
+    message::{Row, build_rows, render_message_row, typing_dots},
+    mock_data::{Chat, ChatId, ChatKind},
     theme::{Theme, radius, space},
 };
 use gpui::{
-    AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
-    StatefulInteractiveElement, Styled, Window, div, px,
+    AnyElement, Context, Entity, InteractiveElement, IntoElement, ListAlignment, ListState,
+    ParentElement, Render, StatefulInteractiveElement, Styled, Window, div, list, px,
 };
 
 /// The message pane for the selected chat.
 ///
-/// Fills the space to the right of the chat list. The selected chat's header
-/// sits at the top of the pane.
+/// Fills the space to the right of the chat list, with the header above a
+/// bottom-anchored scrolling list of message bubbles. The composer is added
+/// below the list by a later item.
 pub struct ChatView {
     app_state: Entity<AppState>,
+    list_state: ListState,
+    rows: Vec<Row>,
+    shown_chat: ChatId,
+    shown_count: usize,
+    is_group: bool,
 }
 
 impl ChatView {
     pub fn new(app_state: Entity<AppState>, cx: &mut Context<'_, Self>) -> Self {
-        cx.observe(&app_state, |_, _, cx| cx.notify()).detach();
-        Self { app_state }
+        cx.observe(&app_state, |this, _, cx| this.sync(cx)).detach();
+
+        let (rows, shown_chat, shown_count, is_group) = {
+            let chat = app_state.read(cx).selected_chat();
+            (
+                build_rows(chat),
+                chat.id,
+                chat.messages.len(),
+                matches!(chat.kind, ChatKind::Group { .. }),
+            )
+        };
+        let list_state = ListState::new(rows.len(), ListAlignment::Bottom, px(240.));
+
+        Self {
+            app_state,
+            list_state,
+            rows,
+            shown_chat,
+            shown_count,
+            is_group,
+        }
+    }
+
+    /// Rebuild the row list and re-anchor to the bottom when the selected
+    /// chat, or its message count, has changed since the last render.
+    fn sync(&mut self, cx: &mut Context<'_, Self>) {
+        let (chat_id, count, is_group) = {
+            let chat = self.app_state.read(cx).selected_chat();
+            (
+                chat.id,
+                chat.messages.len(),
+                matches!(chat.kind, ChatKind::Group { .. }),
+            )
+        };
+
+        if self.shown_chat != chat_id || self.shown_count != count {
+            self.rows = {
+                let chat = self.app_state.read(cx).selected_chat();
+                build_rows(chat)
+            };
+            self.shown_chat = chat_id;
+            self.shown_count = count;
+            self.is_group = is_group;
+            self.list_state.reset(self.rows.len());
+            if !self.rows.is_empty() {
+                self.list_state.scroll_to_reveal_item(self.rows.len() - 1);
+            }
+        }
+
+        cx.notify();
     }
 }
 
 impl Render for ChatView {
     fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
         let theme = cx.global::<Theme>();
-        let chat = self.app_state.read(cx).selected_chat();
+        let header_row = header(self.app_state.read(cx).selected_chat(), theme);
 
         div()
             .flex_1()
@@ -37,7 +91,16 @@ impl Render for ChatView {
             .flex()
             .flex_col()
             .bg(theme.bg_base)
-            .child(header(chat, theme))
+            .child(header_row)
+            .child(
+                list(
+                    self.list_state.clone(),
+                    cx.processor(|this, ix: usize, _window, cx| {
+                        render_message_row(&this.rows, ix, this.is_group, cx.global::<Theme>())
+                    }),
+                )
+                .flex_1(),
+            )
     }
 }
 
