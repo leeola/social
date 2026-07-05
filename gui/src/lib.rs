@@ -9,6 +9,7 @@ pub mod assets;
 pub mod avatar;
 pub mod chat_list;
 pub mod chat_view;
+pub mod composer;
 pub mod message;
 pub mod mock_data;
 pub mod placeholder;
@@ -23,6 +24,7 @@ use theme::Theme;
 pub fn run() {
     Application::new().with_assets(Assets).run(|cx: &mut App| {
         cx.set_global(Theme::dark());
+        composer::bind_keys(cx);
 
         let app_state = cx.new(|_cx| AppState::new());
 

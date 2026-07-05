@@ -13,3 +13,4 @@ path = "src/bin/social.rs"
 
 [dependencies]
 gpui.workspace = true
+unicode-segmentation = "1"
