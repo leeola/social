@@ -2,22 +2,24 @@ use crate::{
     app_state::AppState,
     assets::icon,
     avatar::avatar_circle,
+    composer::Composer,
     message::{Row, build_rows, render_message_row, typing_dots},
     mock_data::{Chat, ChatId, ChatKind},
     theme::{Theme, radius, space},
 };
 use gpui::{
-    AnyElement, Context, Entity, InteractiveElement, IntoElement, ListAlignment, ListState,
-    ParentElement, Render, StatefulInteractiveElement, Styled, Window, div, list, px,
+    AnyElement, AppContext, Context, Entity, InteractiveElement, IntoElement, ListAlignment,
+    ListState, ParentElement, Render, StatefulInteractiveElement, Styled, Window, div, list, px,
 };
 
 /// The message pane for the selected chat.
 ///
-/// Fills the space to the right of the chat list, with the header above a
-/// bottom-anchored scrolling list of message bubbles. The composer is added
-/// below the list by a later item.
+/// Fills the space to the right of the chat list. The header sits above a
+/// bottom-anchored scrolling list of message bubbles, with the composer
+/// pinned below.
 pub struct ChatView {
     app_state: Entity<AppState>,
+    composer: Entity<Composer>,
     list_state: ListState,
     rows: Vec<Row>,
     shown_chat: ChatId,
@@ -39,9 +41,11 @@ impl ChatView {
             )
         };
         let list_state = ListState::new(rows.len(), ListAlignment::Bottom, px(240.));
+        let composer = cx.new(|cx| Composer::new(app_state.clone(), cx));
 
         Self {
             app_state,
+            composer,
             list_state,
             rows,
             shown_chat,
@@ -101,6 +105,7 @@ impl Render for ChatView {
                 )
                 .flex_1(),
             )
+            .child(self.composer.clone())
     }
 }
 

@@ -1,11 +1,17 @@
-use crate::theme::Theme;
+use crate::{
+    app_state::AppState,
+    assets::icon,
+    mock_data::{Author, Message, MessageBody, ReadState, Timestamp},
+    theme::{Theme, radius, space},
+};
 use gpui::{
-    App, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId, ElementInputHandler,
-    Entity, EntityInputHandler, FocusHandle, Focusable, Font, GlobalElementId, Hsla,
-    InspectorElementId, InteractiveElement, IntoElement, KeyBinding, LayoutId, MouseButton,
-    MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, ParentElement, Pixels, Point, Render,
-    ShapedLine, SharedString, StatefulInteractiveElement, Style, Styled, TextRun, UTF16Selection,
-    UnderlineStyle, Window, actions, div, fill, point, px, relative, size,
+    App, AppContext, Bounds, ClipboardItem, Context, CursorStyle, Element, ElementId,
+    ElementInputHandler, Entity, EntityInputHandler, FocusHandle, Focusable, Font, GlobalElementId,
+    Hsla, InspectorElementId, InteractiveElement, IntoElement, KeyBinding, KeyDownEvent, LayoutId,
+    MouseButton, MouseDownEvent, MouseMoveEvent, MouseUpEvent, PaintQuad, ParentElement, Pixels,
+    Point, Render, ShapedLine, SharedString, StatefulInteractiveElement, Style, Styled, TextRun,
+    UTF16Selection, UnderlineStyle, Window, actions, div, fill, point, prelude::FluentBuilder, px,
+    relative, size, white,
 };
 use std::ops::Range;
 use unicode_segmentation::UnicodeSegmentation;
@@ -772,4 +778,131 @@ fn segment_runs(
         });
     }
     runs
+}
+
+/// The composer bar, with attachment and emoji buttons around the text
+/// input and a trailing send button that becomes a mic when the field is
+/// empty.
+pub struct Composer {
+    input: Entity<TextInput>,
+    app_state: Entity<AppState>,
+}
+
+impl Composer {
+    pub fn new(app_state: Entity<AppState>, cx: &mut Context<'_, Self>) -> Self {
+        let input = cx.new(|cx| TextInput::new(cx, "Message"));
+        cx.observe(&input, |_, _, cx| cx.notify()).detach();
+        Self { input, app_state }
+    }
+
+    fn on_key(&mut self, event: &KeyDownEvent, window: &mut Window, cx: &mut Context<'_, Self>) {
+        if event.keystroke.key != "enter" {
+            return;
+        }
+        cx.stop_propagation();
+        if event.keystroke.modifiers.shift {
+            self.input.update(cx, |input, cx| {
+                input.replace_text_in_range(None, "\n", window, cx);
+            });
+        } else {
+            self.submit(cx);
+        }
+    }
+
+    fn submit(&mut self, cx: &mut Context<'_, Self>) {
+        let text = self.input.read(cx).content().trim().to_owned();
+        if text.is_empty() {
+            return;
+        }
+
+        let chat_id = self.app_state.read(cx).selected_chat_id;
+        self.app_state.update(cx, move |state, cx| {
+            if let Some(chat) = state.chats.iter_mut().find(|chat| chat.id == chat_id) {
+                let id = chat.messages.iter().map(|m| m.id).max().unwrap_or(0) + 1;
+                chat.messages.push(Message {
+                    id,
+                    author: Author::Me,
+                    body: MessageBody::Text(text),
+                    reply: None,
+                    timestamp: Timestamp {
+                        day_label: "Today",
+                        time: "12:04",
+                    },
+                    read_state: ReadState::Sent,
+                });
+            }
+            cx.notify();
+        });
+
+        self.input.update(cx, |input, cx| input.clear(cx));
+    }
+}
+
+impl Render for Composer {
+    fn render(&mut self, _: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+        let theme = cx.global::<Theme>();
+        let empty = self.input.read(cx).is_empty();
+        let send_glyph = if empty { "mic" } else { "send" };
+
+        div()
+            .on_key_down(cx.listener(Self::on_key))
+            .flex()
+            .items_end()
+            .gap(space::XS)
+            .px(space::SM)
+            .py(space::SM)
+            .border_t_1()
+            .border_color(theme.divider)
+            .bg(theme.bg_base)
+            .child(composer_icon_button("paperclip", theme))
+            .child(
+                div()
+                    .flex_1()
+                    .min_w(px(0.))
+                    .px(space::SM)
+                    .py(px(6.))
+                    .rounded(radius::LG)
+                    .bg(theme.bg_surface)
+                    .child(self.input.clone()),
+            )
+            .child(composer_icon_button("smiley", theme))
+            .child(
+                div()
+                    .id("send")
+                    .size(px(40.))
+                    .flex()
+                    .items_center()
+                    .justify_center()
+                    .rounded(radius::PILL)
+                    .cursor_pointer()
+                    .when(!empty, |el| el.bg(theme.accent))
+                    .when(empty, |el| el.hover(|style| style.bg(theme.bg_hover)))
+                    .active(|style| style.opacity(0.8))
+                    .child(icon(send_glyph).w(px(20.)).h(px(20.)).text_color(if empty {
+                        theme.text_secondary
+                    } else {
+                        white()
+                    }))
+                    .on_click(cx.listener(|this, _, _, cx| this.submit(cx))),
+            )
+    }
+}
+
+fn composer_icon_button(name: &'static str, theme: &Theme) -> impl IntoElement + use<> {
+    div()
+        .id(name)
+        .size(px(40.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .rounded(radius::MD)
+        .cursor_pointer()
+        .hover(|style| style.bg(theme.bg_hover))
+        .active(|style| style.opacity(0.7))
+        .child(
+            icon(name)
+                .w(px(22.))
+                .h(px(22.))
+                .text_color(theme.text_secondary),
+        )
 }
