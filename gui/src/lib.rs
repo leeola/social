@@ -3,9 +3,11 @@ use gpui::{
     SharedString, Styled, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, size,
 };
 
+pub mod assets;
 pub mod mock_data;
 pub mod theme;
 
+use assets::Assets;
 use theme::Theme;
 
 struct HelloWorld;
@@ -28,7 +30,7 @@ impl Render for HelloWorld {
 }
 
 pub fn run() {
-    Application::new().run(|cx: &mut App| {
+    Application::new().with_assets(Assets).run(|cx: &mut App| {
         cx.set_global(Theme::dark());
 
         let bounds = Bounds::centered(None, size(px(600.0), px(400.0)), cx);
