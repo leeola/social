@@ -9,6 +9,7 @@ pub mod assets;
 pub mod chat_list;
 pub mod chat_view;
 pub mod mock_data;
+pub mod placeholder;
 pub mod root;
 pub mod theme;
 

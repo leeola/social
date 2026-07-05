@@ -1,14 +1,12 @@
 use crate::{
     app_rail::AppRail,
     app_state::{AppState, Module},
-    assets::icon,
     chat_list::ChatList,
     chat_view::ChatView,
+    placeholder::Placeholder,
     theme::Theme,
 };
-use gpui::{
-    AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div, px,
-};
+use gpui::{AppContext, Context, Entity, IntoElement, ParentElement, Render, Styled, Window, div};
 
 /// The window's root view.
 ///
@@ -53,7 +51,7 @@ impl Render for Root {
                 .child(self.chat_view.clone())
                 .into_any_element()
         } else {
-            module_placeholder(module, theme).into_any_element()
+            Placeholder::new(module).into_any_element()
         };
 
         div()
@@ -64,28 +62,4 @@ impl Render for Root {
             .child(self.app_rail.clone())
             .child(content)
     }
-}
-
-fn module_placeholder(module: Module, theme: &Theme) -> impl IntoElement {
-    div()
-        .flex_1()
-        .h_full()
-        .flex()
-        .flex_col()
-        .items_center()
-        .justify_center()
-        .gap_3()
-        .child(
-            icon(module.icon_name())
-                .w(px(44.))
-                .h(px(44.))
-                .text_color(theme.text_secondary),
-        )
-        .child(div().text_color(theme.text_primary).child(module.title()))
-        .child(
-            div()
-                .text_color(theme.text_secondary)
-                .text_sm()
-                .child("Coming soon"),
-        )
 }
