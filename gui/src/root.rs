@@ -26,7 +26,7 @@ impl Root {
         cx.observe(&app_state, |_, _, cx| cx.notify()).detach();
 
         let app_rail = cx.new(|cx| AppRail::new(app_state.clone(), cx));
-        let chat_list = cx.new(|_| ChatList);
+        let chat_list = cx.new(|cx| ChatList::new(app_state.clone(), cx));
         let chat_view = cx.new(|_| ChatView);
 
         Self {
