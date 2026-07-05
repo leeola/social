@@ -1,25 +1,35 @@
 use gpui::{
     App, AppContext, Application, Bounds, Context, IntoElement, ParentElement, Render,
-    SharedString, Styled, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, rgb, size,
+    SharedString, Styled, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, size,
 };
+
+pub mod theme;
+
+use theme::Theme;
 
 struct HelloWorld;
 
 impl Render for HelloWorld {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<'_, Self>) -> impl IntoElement {
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<'_, Self>) -> impl IntoElement {
+        let theme = cx.global::<Theme>();
+        let bg = theme.bg_base;
+        let text = theme.text_primary;
+
         div()
             .flex()
             .size_full()
             .items_center()
             .justify_center()
-            .bg(rgb(0x1e1e2e))
-            .text_color(rgb(0xcdd6f4))
+            .bg(bg)
+            .text_color(text)
             .child("Hello, world!")
     }
 }
 
 pub fn run() {
     Application::new().run(|cx: &mut App| {
+        cx.set_global(Theme::dark());
+
         let bounds = Bounds::centered(None, size(px(600.0), px(400.0)), cx);
         cx.open_window(
             WindowOptions {
