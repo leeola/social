@@ -25,7 +25,7 @@ impl Root {
     pub fn new(app_state: Entity<AppState>, cx: &mut Context<'_, Self>) -> Self {
         cx.observe(&app_state, |_, _, cx| cx.notify()).detach();
 
-        let app_rail = cx.new(|_| AppRail);
+        let app_rail = cx.new(|cx| AppRail::new(app_state.clone(), cx));
         let chat_list = cx.new(|_| ChatList);
         let chat_view = cx.new(|_| ChatView);
 
