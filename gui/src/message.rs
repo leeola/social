@@ -1,11 +1,11 @@
 use crate::{
     assets::icon,
-    mock_data::{Author, Chat, MediaKind, Message, MessageBody, ReadState},
+    mock_data::{Author, Chat, MediaKind, Message, MessageBody, ReadState, Reply},
     theme::{Theme, radius, space},
 };
 use gpui::{
     Animation, AnimationExt, AnyElement, FontWeight, Hsla, IntoElement, ParentElement, Styled, div,
-    linear, prelude::FluentBuilder, px, white,
+    hsla, linear, linear_color_stop, linear_gradient, prelude::FluentBuilder, px, white,
 };
 use std::{f32::consts::PI, time::Duration};
 
@@ -17,6 +17,7 @@ use std::{f32::consts::PI, time::Duration};
 pub enum Row {
     Message(Message),
     DateSeparator(&'static str),
+    System(&'static str),
 }
 
 /// Flatten a chat's messages into display rows, inserting a date separator
@@ -31,7 +32,10 @@ pub fn build_rows(chat: &Chat) -> Vec<Row> {
             rows.push(Row::DateSeparator(label));
             day = Some(label);
         }
-        rows.push(Row::Message(message.clone()));
+        match &message.body {
+            MessageBody::System(text) => rows.push(Row::System(text)),
+            _ => rows.push(Row::Message(message.clone())),
+        }
     }
 
     rows
@@ -43,6 +47,7 @@ pub fn build_rows(chat: &Chat) -> Vec<Row> {
 pub fn render_message_row(rows: &[Row], ix: usize, is_group: bool, theme: &Theme) -> AnyElement {
     match &rows[ix] {
         Row::DateSeparator(label) => date_separator(label, theme),
+        Row::System(text) => system_pill(text, theme),
         Row::Message(message) => {
             let (first, last) = grouping(rows, ix);
             message_bubble(message, first, last, is_group, theme)
@@ -86,7 +91,7 @@ fn typing_dot(index: usize, color: Hsla) -> impl IntoElement {
 fn grouping(rows: &[Row], ix: usize) -> (bool, bool) {
     let author = match &rows[ix] {
         Row::Message(message) => &message.author,
-        Row::DateSeparator(_) => return (true, true),
+        Row::DateSeparator(_) | Row::System(_) => return (true, true),
     };
 
     let same = |row: Option<&Row>| matches!(row, Some(Row::Message(m)) if &m.author == author);
@@ -162,6 +167,13 @@ fn message_bubble(
         );
     }
 
+    bubble = bubble.children(
+        message
+            .reply
+            .as_ref()
+            .map(|reply| reply_block(reply, theme)),
+    );
+
     bubble = bubble
         .child(message_body(message, theme))
         .child(metadata_row(message, outgoing, theme));
@@ -202,30 +214,11 @@ fn message_body(message: &Message, theme: &Theme) -> AnyElement {
             .text_color(theme.text_primary)
             .child(text.clone())
             .into_any_element(),
-        MessageBody::Media { kind, caption } => {
-            let caption = *caption;
-            let label = match kind {
-                MediaKind::Photo => "Photo",
-                MediaKind::Video => "Video",
-            };
-            div()
-                .flex()
-                .flex_col()
-                .gap(px(2.))
-                .child(
-                    div()
-                        .text_size(Theme::BODY.size)
-                        .text_color(theme.text_secondary)
-                        .child(format!("[{label}]")),
-                )
-                .children(caption.map(|text| {
-                    div()
-                        .text_size(Theme::BODY.size)
-                        .text_color(theme.text_primary)
-                        .child(text)
-                }))
-                .into_any_element()
-        },
+        MessageBody::Media { kind, caption } => media_bubble(message.id, *kind, *caption, theme),
+        MessageBody::System(text) => div()
+            .text_color(theme.text_secondary)
+            .child(*text)
+            .into_any_element(),
     }
 }
 
@@ -295,4 +288,105 @@ fn name_color(name: &str, theme: &Theme) -> Hsla {
     });
     let palette = &theme.name_palette;
     palette[hash as usize % palette.len()]
+}
+
+fn reply_block(reply: &Reply, theme: &Theme) -> AnyElement {
+    let accent = name_color(reply.sender_name, theme);
+
+    div()
+        .flex()
+        .gap(px(6.))
+        .py(px(1.))
+        .child(div().w(px(2.)).flex_none().rounded(radius::PILL).bg(accent))
+        .child(
+            div()
+                .flex()
+                .flex_col()
+                .min_w(px(0.))
+                .child(
+                    div()
+                        .text_size(Theme::METADATA.size)
+                        .font_weight(FontWeight::SEMIBOLD)
+                        .text_color(accent)
+                        .child(reply.sender_name),
+                )
+                .child(
+                    div()
+                        .text_size(Theme::METADATA.size)
+                        .text_color(theme.text_secondary)
+                        .whitespace_nowrap()
+                        .truncate()
+                        .child(reply.excerpt),
+                ),
+        )
+        .into_any_element()
+}
+
+fn media_bubble(
+    id: u32,
+    kind: MediaKind,
+    caption: Option<&'static str>,
+    theme: &Theme,
+) -> AnyElement {
+    let (hue_a, hue_b) = media_hues(id);
+    let glyph = match kind {
+        MediaKind::Photo => "image",
+        MediaKind::Video => "play",
+    };
+
+    div()
+        .flex()
+        .flex_col()
+        .gap(px(4.))
+        .child(
+            div()
+                .w(px(240.))
+                .h(px(150.))
+                .rounded(radius::MD)
+                .overflow_hidden()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(linear_gradient(
+                    135.,
+                    linear_color_stop(hsla(hue_a / 360.0, 0.55, 0.5, 1.0), 0.),
+                    linear_color_stop(hsla(hue_b / 360.0, 0.55, 0.42, 1.0), 1.),
+                ))
+                .child(
+                    icon(glyph)
+                        .w(px(40.))
+                        .h(px(40.))
+                        .text_color(white().opacity(0.9)),
+                ),
+        )
+        .children(caption.map(|text| {
+            div()
+                .text_size(Theme::BODY.size)
+                .text_color(theme.text_primary)
+                .child(text)
+        }))
+        .into_any_element()
+}
+
+fn media_hues(id: u32) -> (f32, f32) {
+    let base = (id.wrapping_mul(53) % 360) as f32;
+    (base, (base + 40.0) % 360.0)
+}
+
+fn system_pill(text: &'static str, theme: &Theme) -> AnyElement {
+    div()
+        .flex()
+        .justify_center()
+        .py(px(6.))
+        .child(
+            div()
+                .px(space::SM)
+                .py(px(3.))
+                .rounded(radius::PILL)
+                .bg(theme.bg_surface)
+                .text_size(Theme::METADATA.size)
+                .text_color(theme.text_secondary)
+                .child(text),
+        )
+        .into_any_element()
 }

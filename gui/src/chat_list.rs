@@ -223,6 +223,7 @@ fn last_message_preview(chat: &Chat) -> String {
             kind: MediaKind::Video,
             ..
         } => "Video",
+        MessageBody::System(text) => return text.to_string(),
     };
 
     match &msg.author {

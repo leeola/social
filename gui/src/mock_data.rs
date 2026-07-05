@@ -92,6 +92,9 @@ pub enum MessageBody {
         kind: MediaKind,
         caption: Option<&'static str>,
     },
+    /// A chat event shown as a centered pill rather than a bubble, such as a
+    /// member being added or the chat photo changing.
+    System(&'static str),
 }
 
 /// Which media affordance a placeholder bubble shows.
@@ -189,6 +192,17 @@ impl Message {
             excerpt,
         });
         self
+    }
+
+    fn system(id: u32, at: Timestamp, text: &'static str) -> Self {
+        Self {
+            id,
+            author: Author::Me,
+            body: MessageBody::System(text),
+            reply: None,
+            timestamp: at,
+            read_state: ReadState::Read,
+        }
     }
 }
 
@@ -522,6 +536,11 @@ fn weekend_hikers() -> Chat {
         unread: 5,
         typing: false,
         messages: vec![
+            Message::system(
+                50,
+                ts("June 28", "20:10"),
+                "Sam created the group Weekend Hikers",
+            ),
             Message::incoming(
                 1,
                 "Sam",
@@ -590,6 +609,7 @@ fn weekend_hikers() -> Chat {
                 "put me down for a seat, thanks Diego",
                 Read,
             ),
+            Message::system(51, ts("Yesterday", "12:30"), "Tara changed the group photo"),
             Message::incoming(
                 13,
                 "Sam",
