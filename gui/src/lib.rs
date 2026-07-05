@@ -3,6 +3,7 @@ use gpui::{
     SharedString, Styled, TitlebarOptions, Window, WindowBounds, WindowOptions, div, px, size,
 };
 
+pub mod mock_data;
 pub mod theme;
 
 use theme::Theme;
