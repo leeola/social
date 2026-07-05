@@ -8,6 +8,7 @@ pub mod app_state;
 pub mod assets;
 pub mod chat_list;
 pub mod chat_view;
+pub mod message;
 pub mod mock_data;
 pub mod placeholder;
 pub mod root;
