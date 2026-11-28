@@ -22,3 +22,9 @@ unicode-segmentation = "1"
 
 [build-dependencies]
 slint-build.workspace = true
+
+[dev-dependencies]
+i-slint-backend-testing = { version = "=1.19.1", features = [
+  "renderer-software",
+] }
+png = "0.18"

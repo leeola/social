@@ -1,0 +1,5 @@
+# Compiled `.slint` keeps its element ids only with debug info, and both the test harness
+# (`ElementHandle::find_by_element_id`) and Slint's embedded MCP server address elements by id.
+# Cargo passes `[env]` to build scripts, which is where the Slint compiler reads it.
+[env]
+SLINT_EMIT_DEBUG_INFO = "1"

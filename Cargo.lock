@@ -7075,6 +7075,8 @@ version = "0.1.0"
 dependencies = [
  "fontique",
  "gpui",
+ "i-slint-backend-testing",
+ "png 0.18.1",
  "slint",
  "slint-build",
  "unicode-segmentation",
