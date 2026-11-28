@@ -1,0 +1,37 @@
+import { RailEntry } from "globals.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "theme.slint";
+
+// The empty state for a module that has no UI yet, so its rail entry leads somewhere intentional
+// rather than to a blank pane.
+export component Placeholder {
+    in property <RailEntry> entry;
+
+    // Every child spans the full width and centers its own content. A fixed-width child would cap
+    // the layout's maximum width and pin the placeholder against the rail.
+    VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+
+        Image {
+            height: 48px;
+            source: Icons.get(entry.icon);
+            image-fit: contain;
+            horizontal-alignment: center;
+            colorize: Theme.text-secondary;
+        }
+
+        Text {
+            text: entry.title;
+            color: Theme.text-primary;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: "Coming soon";
+            color: Theme.text-secondary;
+            font-size: 12px;
+            horizontal-alignment: center;
+        }
+    }
+}

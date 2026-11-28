@@ -1,0 +1,26 @@
+// The embedded icon set, keyed by the names the Rust side uses, such as `Module::icon_name`.
+// Each icon is a monochrome line SVG meant to be tinted with `colorize`.
+export global Icons {
+    // Unknown names fall back to the chat icon so a typo still draws something visible.
+    pure public function get(name: string) -> image {
+        if (name == "chat") { return @image-url("../assets/icons/chat.svg"); }
+        if (name == "gif") { return @image-url("../assets/icons/gif.svg"); }
+        if (name == "wiki") { return @image-url("../assets/icons/wiki.svg"); }
+        if (name == "calendar") { return @image-url("../assets/icons/calendar.svg"); }
+        if (name == "settings") { return @image-url("../assets/icons/settings.svg"); }
+        if (name == "search") { return @image-url("../assets/icons/search.svg"); }
+        if (name == "phone") { return @image-url("../assets/icons/phone.svg"); }
+        if (name == "more") { return @image-url("../assets/icons/more.svg"); }
+        if (name == "paperclip") { return @image-url("../assets/icons/paperclip.svg"); }
+        if (name == "smiley") { return @image-url("../assets/icons/smiley.svg"); }
+        if (name == "send") { return @image-url("../assets/icons/send.svg"); }
+        if (name == "mic") { return @image-url("../assets/icons/mic.svg"); }
+        if (name == "pin") { return @image-url("../assets/icons/pin.svg"); }
+        if (name == "check-single") { return @image-url("../assets/icons/check-single.svg"); }
+        if (name == "check-double") { return @image-url("../assets/icons/check-double.svg"); }
+        if (name == "bell-slash") { return @image-url("../assets/icons/bell-slash.svg"); }
+        if (name == "play") { return @image-url("../assets/icons/play.svg"); }
+        if (name == "image") { return @image-url("../assets/icons/image.svg"); }
+        return @image-url("../assets/icons/chat.svg");
+    }
+}

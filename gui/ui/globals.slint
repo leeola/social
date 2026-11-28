@@ -1,0 +1,18 @@
+// One module button in the app rail, built from `Module::ALL` in rail order.
+export struct RailEntry {
+    title: string,
+    icon: string,
+}
+
+// State the Rust side pushes into the UI. The UI only reads it.
+export global AppData {
+    in property <[RailEntry]> rail-entries;
+    // Index into `rail-entries` of the module whose view fills the content area.
+    in property <int> active-module;
+}
+
+// User actions the UI reports to the Rust side, which updates `AppState` and pushes the result
+// back through `AppData`.
+export global Logic {
+    callback select-module(index: int);
+}

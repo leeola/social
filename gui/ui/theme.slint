@@ -1,0 +1,30 @@
+// Semantic color tokens for the dark theme. Components read a role from here rather than naming
+// raw colors.
+export global Theme {
+    out property <color> bg-base: #16171d;
+    out property <color> bg-surface: #1f2028;
+    out property <color> bg-hover: #2d2f39;
+    out property <color> bg-selected: #382963;
+    out property <color> accent: #9a6fe5;
+    out property <color> text-primary: #edeef3;
+    out property <color> text-secondary: #9497a8;
+    out property <color> bubble-in: #282a33;
+    out property <color> bubble-out: #413465;
+    out property <color> badge: #9a6fe5;
+    out property <color> badge-muted: #636774;
+    out property <color> online: #36c96f;
+    out property <color> divider: #32343e;
+
+    // Sender-name colors for group chats. Callers index it modulo its length, so any number of
+    // senders is safe.
+    out property <[color]> name-palette: [
+        hsv(4, 0.55, 0.9),
+        hsv(32, 0.55, 0.9),
+        hsv(145, 0.55, 0.9),
+        hsv(190, 0.55, 0.9),
+        hsv(275, 0.55, 0.9),
+        hsv(322, 0.55, 0.9),
+        hsv(95, 0.55, 0.9),
+        hsv(215, 0.55, 0.9),
+    ];
+}

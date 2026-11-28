@@ -17,6 +17,15 @@ unused_qualifications = "warn"
 
 [workspace.dependencies]
 gpui = "0.2.2"
+slint = { version = "=1.19.1", default-features = false, features = [
+  "std",
+  "compat-1-2",
+  "backend-winit",
+  "renderer-femtovg",
+  "renderer-software",
+  "accessibility",
+] }
+slint-build = "=1.19.1"
 
 # Enable a small amount of optimization in the dev profile.
 [profile.dev]
