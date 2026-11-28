@@ -89,4 +89,6 @@ export global AppData {
 export global Logic {
     callback select-module(index: int);
     callback select-chat(id: int);
+    // Returns whether the text went out, so the composer keeps a draft that was rejected.
+    callback send-message(text: string) -> bool;
 }

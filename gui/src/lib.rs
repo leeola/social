@@ -9,7 +9,6 @@ use ui::{AppData, AppWindow, ChatRowData, Logic, MessageRowData, RailEntry};
 
 pub mod app_state;
 pub mod assets;
-pub mod composer;
 pub mod mock_data;
 pub mod theme;
 pub mod view_model;
@@ -111,6 +110,18 @@ pub fn build() -> Result<AppWindow, PlatformError> {
         move |id| {
             state.borrow_mut().select_chat(ChatId(id as u32));
             view.sync(&state.borrow());
+        }
+    });
+
+    app.global::<Logic<'_>>().on_send_message({
+        let view = view.clone();
+        let state = state.clone();
+        move |text| {
+            let sent = state.borrow_mut().send_message(&text);
+            if sent {
+                view.sync(&state.borrow());
+            }
+            sent
         }
     });
 

@@ -1,12 +1,14 @@
 import { ListView } from "std-widgets.slint";
 import { AppData } from "globals.slint";
 import { Avatar } from "avatar.slint";
+import { Composer } from "composer.slint";
 import { Icons } from "icons.slint";
 import { MessageRow } from "message_row.slint";
 import { Theme } from "theme.slint";
 import { TypingDots } from "typing_dots.slint";
 
-// The message pane for the selected chat, with its header above the message list.
+// The message pane for the selected chat, with its header above the message list and the
+// composer below it.
 export component ChatView {
     VerticalLayout {
         HorizontalLayout {
@@ -72,6 +74,8 @@ export component ChatView {
                 group: AppData.selected-chat-is-group;
             }
         }
+
+        composer := Composer { }
     }
 
     public function scroll-to-end() {

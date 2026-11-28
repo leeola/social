@@ -1,4 +1,4 @@
-use slint::{ComponentHandle, Model, SharedString};
+use slint::{ComponentHandle, Model, SharedString, platform::Key};
 use social_gui::{mock_data, ui::AppData, view_model};
 use std::time::Duration;
 use support::Harness;
@@ -74,4 +74,77 @@ fn selecting_a_chat_shows_its_messages() {
     );
 
     harness.snapshot("group-chat");
+}
+
+#[test]
+fn composer_sends_on_enter() {
+    let harness = Harness::new("composer_sends_on_enter");
+    let rows_before = message_row_count(&harness);
+
+    harness.click("Composer::input", 0);
+    harness.type_text("hello");
+    harness.press_shifted(Key::Return);
+    harness.type_text("x");
+    harness.snapshot("typed");
+
+    harness.press(Key::Return);
+    harness.advance(Duration::from_millis(100));
+
+    assert_eq!(
+        (message_row_count(&harness), last_message(&harness)),
+        (rows_before + 1, (SharedString::from("hello\nx"), true)),
+        "message rows after pressing Enter"
+    );
+    harness.snapshot("sent");
+}
+
+#[test]
+fn whitespace_only_message_is_not_sent() {
+    let harness = Harness::new("whitespace_only_message_is_not_sent");
+    let rows_before = message_row_count(&harness);
+
+    harness.click("Composer::input", 0);
+    harness.type_text("   ");
+    harness.click("Composer::send-button", 0);
+
+    assert_eq!(
+        message_row_count(&harness),
+        rows_before,
+        "message rows after sending only spaces"
+    );
+}
+
+#[test]
+fn send_button_sends() {
+    let harness = Harness::new("send_button_sends");
+
+    harness.click("Composer::input", 0);
+    harness.type_text("hi");
+    harness.click("Composer::send-button", 0);
+
+    assert_eq!(
+        last_message(&harness),
+        (SharedString::from("hi"), true),
+        "last message after clicking send"
+    );
+}
+
+fn message_row_count(harness: &Harness) -> usize {
+    harness
+        .app
+        .global::<AppData<'_>>()
+        .get_message_rows()
+        .row_count()
+}
+
+/// The newest message row's text and whether it is outgoing.
+fn last_message(harness: &Harness) -> (SharedString, bool) {
+    let last = harness
+        .app
+        .global::<AppData<'_>>()
+        .get_message_rows()
+        .iter()
+        .last()
+        .expect("message list has rows");
+    (last.text, last.outgoing)
 }
