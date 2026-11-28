@@ -16,9 +16,7 @@ path = "src/bin/social.rs"
 # font-kit enables yeslogic-fontconfig-sys/dlopen for the whole build, and the fontique that
 # slint uses fails to compile against it without the matching feature.
 fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
-gpui.workspace = true
 slint.workspace = true
-unicode-segmentation = "1"
 
 [build-dependencies]
 slint-build.workspace = true

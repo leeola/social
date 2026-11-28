@@ -48,7 +48,7 @@ pub enum ChatKind {
 /// How a chat's avatar is drawn.
 ///
 /// Colors are stored as hues in degrees rather than resolved colors so this
-/// module stays free of gpui types. The avatar renderer maps hue to a
+/// module stays free of UI-toolkit types. The avatar renderer maps hue to a
 /// concrete color at a fixed saturation and lightness.
 #[derive(Clone, Debug)]
 pub enum Avatar {
