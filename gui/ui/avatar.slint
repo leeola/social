@@ -1,0 +1,26 @@
+import { AvatarData } from "globals.slint";
+
+// A circular avatar of `size`, with the initials centered over a two-hue gradient.
+export component Avatar {
+    in property <AvatarData> data;
+    in property <length> size;
+
+    width: size;
+    height: size;
+
+    Rectangle {
+        border-radius: root.size / 2;
+        background: @linear-gradient(135deg, hsv(root.data.start-hue, 0.6, 0.8) 0%, hsv(root.data.end-hue, 0.6, 0.8) 100%);
+    }
+
+    Text {
+        width: 100%;
+        height: 100%;
+        text: root.data.initials;
+        color: white;
+        font-size: root.size * 0.38;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

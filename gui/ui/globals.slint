@@ -4,15 +4,40 @@ export struct RailEntry {
     icon: string,
 }
 
+// A circular avatar drawn as initials over a gradient between two hues, in degrees. Equal hues
+// draw a solid circle, and empty initials stand in for a photo.
+export struct AvatarData {
+    initials: string,
+    start-hue: float,
+    end-hue: float,
+}
+
+// One chat-list row, fully resolved by `view_model::chat_rows` so the UI only lays it out.
+export struct ChatRowData {
+    id: int,
+    name: string,
+    avatar: AvatarData,
+    online: bool,
+    muted: bool,
+    pinned: bool,
+    typing: bool,
+    unread: int,
+    preview: string,
+    timestamp: string,
+    selected: bool,
+}
+
 // State the Rust side pushes into the UI. The UI only reads it.
 export global AppData {
     in property <[RailEntry]> rail-entries;
     // Index into `rail-entries` of the module whose view fills the content area.
     in property <int> active-module;
+    in property <[ChatRowData]> chat-rows;
 }
 
 // User actions the UI reports to the Rust side, which updates `AppState` and pushes the result
 // back through `AppData`.
 export global Logic {
     callback select-module(index: int);
+    callback select-chat(id: int);
 }

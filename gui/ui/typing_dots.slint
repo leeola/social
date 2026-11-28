@@ -1,0 +1,18 @@
+// Three pulsing dots shown while the other party is composing. Every dot runs the same 1.2s pulse,
+// each offset by a third of the cycle so the pulse travels left to right.
+export component TypingDots {
+    in property <color> color;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 4px;
+
+        for i in 3: Rectangle {
+            width: 6px;
+            height: 6px;
+            border-radius: 3px;
+            background: root.color;
+            opacity: 0.35 + 0.65 * abs(sin((mod(animation-tick() / 1ms, 1200) / 1200 + i / 3) * 180deg));
+        }
+    }
+}

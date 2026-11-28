@@ -1,10 +1,11 @@
-import { AppData, Logic, RailEntry } from "globals.slint";
+import { AppData, AvatarData, ChatRowData, Logic, RailEntry } from "globals.slint";
 import { Theme } from "theme.slint";
 import { AppRail } from "app_rail.slint";
+import { ChatList } from "chat_list.slint";
 import { Placeholder } from "placeholder.slint";
 
 // Rust only sees what the main file exports.
-export { AppData, Logic, Theme, RailEntry }
+export { AppData, AvatarData, ChatRowData, Logic, Theme, RailEntry }
 
 export component AppWindow inherits Window {
     title: "social";
@@ -17,7 +18,11 @@ export component AppWindow inherits Window {
     HorizontalLayout {
         AppRail { }
 
-        if AppData.active-module == 0: chat-area := Rectangle { }
+        if AppData.active-module == 0: chat-area := HorizontalLayout {
+            ChatList { }
+
+            Rectangle { }
+        }
 
         if AppData.active-module != 0: Placeholder {
             entry: AppData.rail-entries[AppData.active-module];

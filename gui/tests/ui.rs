@@ -1,4 +1,4 @@
-use slint::ComponentHandle;
+use slint::{ComponentHandle, Model};
 use social_gui::ui::AppData;
 use std::time::Duration;
 use support::Harness;
@@ -30,4 +30,28 @@ fn rail_switches_modules() {
         harness.pixels() != chat_pixels,
         "render unchanged after switching to Wiki"
     );
+}
+
+#[test]
+fn selecting_a_chat_marks_its_row() {
+    let harness = Harness::new("selecting_a_chat_marks_its_row");
+
+    harness.click("ChatList::row", 3);
+
+    let selected: Vec<bool> = harness
+        .app
+        .global::<AppData<'_>>()
+        .get_chat_rows()
+        .iter()
+        .map(|row| row.selected)
+        .collect();
+    assert_eq!(
+        selected,
+        [
+            false, false, false, true, false, false, false, false, false, false
+        ],
+        "selected flags after clicking the fourth row"
+    );
+
+    harness.snapshot("fourth-chat-selected");
 }

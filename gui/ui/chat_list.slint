@@ -1,0 +1,165 @@
+import { ListView } from "std-widgets.slint";
+import { Avatar } from "avatar.slint";
+import { AppData, Logic } from "globals.slint";
+import { Icons } from "icons.slint";
+import { Theme } from "theme.slint";
+import { TypingDots } from "typing_dots.slint";
+
+// The chat-list pane shows a static search row over the scrollable list of chats. Clicking a row
+// asks the Rust side to select that chat.
+export component ChatList inherits Rectangle {
+    width: 300px;
+    background: Theme.bg-base;
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 8px;
+            padding-bottom: 8px;
+
+            Rectangle {
+                height: 36px;
+                border-radius: 10px;
+                background: Theme.bg-surface;
+
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 8px;
+                    cross-axis-alignment: center;
+
+                    Image {
+                        width: 16px;
+                        height: 16px;
+                        source: Icons.get("search");
+                        colorize: Theme.text-secondary;
+                    }
+
+                    Text {
+                        text: "Search";
+                        color: Theme.text-secondary;
+                        font-size: 13px;
+                    }
+                }
+            }
+        }
+
+        ListView {
+            for chat in AppData.chat-rows: row := TouchArea {
+                height: 72px;
+                accessible-role: list-item;
+                accessible-label: chat.name;
+                clicked => {
+                    Logic.select-chat(chat.id);
+                }
+
+                Rectangle {
+                    background: chat.selected ? Theme.bg-selected : row.has-hover ? Theme.bg-hover : transparent;
+                }
+
+                HorizontalLayout {
+                    padding: 12px;
+                    spacing: 8px;
+
+                    Rectangle {
+                        width: 48px;
+
+                        Avatar {
+                            data: chat.avatar;
+                            size: 48px;
+                        }
+
+                        if chat.online: Rectangle {
+                            x: parent.width - self.width;
+                            y: parent.height - self.height;
+                            width: 14px;
+                            height: 14px;
+                            border-radius: 7px;
+                            border-width: 2px;
+                            border-color: chat.selected ? Theme.bg-selected : Theme.bg-base;
+                            background: Theme.online;
+                        }
+                    }
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        alignment: center;
+                        spacing: 3px;
+
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 5px;
+
+                            Text {
+                                text: chat.name;
+                                overflow: elide;
+                                color: Theme.text-primary;
+                                font-size: 15px;
+                                font-weight: 600;
+                            }
+
+                            if chat.muted: Image {
+                                width: 14px;
+                                height: 14px;
+                                source: Icons.get("bell-slash");
+                                colorize: Theme.text-secondary;
+                            }
+                        }
+
+                        if chat.typing: TypingDots {
+                            color: Theme.accent;
+                        }
+
+                        if !chat.typing: Text {
+                            text: chat.preview;
+                            overflow: elide;
+                            color: Theme.text-secondary;
+                            font-size: 13px;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+                        cross-axis-alignment: end;
+                        spacing: 6px;
+
+                        Text {
+                            text: chat.timestamp;
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                        }
+
+                        if chat.unread > 0: Rectangle {
+                            min-width: 20px;
+                            height: 20px;
+                            border-radius: 10px;
+                            background: chat.muted ? Theme.badge-muted : Theme.badge;
+
+                            HorizontalLayout {
+                                padding-left: 6px;
+                                padding-right: 6px;
+
+                                Text {
+                                    text: chat.unread;
+                                    color: white;
+                                    font-size: 11px;
+                                    font-weight: 600;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+
+                        if chat.unread == 0 && chat.pinned: Image {
+                            width: 14px;
+                            height: 14px;
+                            source: Icons.get("pin");
+                            colorize: Theme.text-secondary;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
