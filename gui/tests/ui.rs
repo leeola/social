@@ -1,5 +1,5 @@
-use slint::{ComponentHandle, Model};
-use social_gui::ui::AppData;
+use slint::{ComponentHandle, Model, SharedString};
+use social_gui::{mock_data, ui::AppData, view_model};
 use std::time::Duration;
 use support::Harness;
 
@@ -54,4 +54,24 @@ fn selecting_a_chat_marks_its_row() {
     );
 
     harness.snapshot("fourth-chat-selected");
+}
+
+#[test]
+fn selecting_a_chat_shows_its_messages() {
+    let harness = Harness::new("selecting_a_chat_shows_its_messages");
+    let chat = &mock_data::chats()[3];
+
+    harness.click("ChatList::row", 3);
+
+    let data = harness.app.global::<AppData<'_>>();
+    assert_eq!(
+        (data.get_header().name, data.get_message_rows().row_count()),
+        (
+            SharedString::from(chat.name),
+            view_model::message_rows(chat).len()
+        ),
+        "header name and message row count after selecting the fourth chat"
+    );
+
+    harness.snapshot("group-chat");
 }

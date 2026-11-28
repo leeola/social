@@ -1,0 +1,151 @@
+import { Icons } from "icons.slint";
+import { MediaGlyph, MessageRowData, RowKind, TickState } from "globals.slint";
+import { Theme } from "theme.slint";
+
+// One message-list row. Date separators and system events are centered pills, and messages are
+// bubbles aligned left when incoming and right when outgoing.
+export component MessageRow {
+    in property <MessageRowData> data;
+    // Group chats show the sender's name and initial beside incoming bubbles.
+    in property <bool> group;
+
+    VerticalLayout {
+        if data.kind != RowKind.message: HorizontalLayout {
+            alignment: center;
+            padding-top: data.kind == RowKind.date-separator ? 10px : 6px;
+            padding-bottom: data.kind == RowKind.date-separator ? 10px : 6px;
+
+            pill := Rectangle {
+                border-radius: self.height / 2;
+                background: Theme.bg-surface;
+
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 3px;
+                    padding-bottom: 3px;
+
+                    Text {
+                        text: data.text;
+                        color: Theme.text-secondary;
+                        font-size: 11px;
+                    }
+                }
+            }
+        }
+
+        if data.kind == RowKind.message: HorizontalLayout {
+            alignment: data.outgoing ? LayoutAlignment.end : LayoutAlignment.start;
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: data.first ? 12px : 2px;
+            spacing: 4px;
+
+            if group && !data.outgoing: Rectangle {
+                width: 28px;
+
+                if data.show-avatar: Rectangle {
+                    y: parent.height - self.height;
+                    width: 28px;
+                    height: 28px;
+                    border-radius: 14px;
+                    background: Theme.name-palette[data.sender-color-index];
+
+                    Text {
+                        text: data.sender-initial;
+                        color: white;
+                        font-size: 12px;
+                        font-weight: 600;
+                    }
+                }
+            }
+
+            bubble := Rectangle {
+                max-width: 440px;
+                border-radius: 16px;
+                background: data.outgoing ? Theme.bubble-out : Theme.bubble-in;
+
+                VerticalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-top: 6px;
+                    padding-bottom: 6px;
+                    spacing: 2px;
+
+                    if data.show-sender: Text {
+                        text: data.sender;
+                        color: Theme.name-palette[data.sender-color-index];
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+
+                    if data.has-reply: HorizontalLayout {
+                        spacing: 6px;
+
+                        Rectangle {
+                            width: 2px;
+                            border-radius: 1px;
+                            background: Theme.name-palette[data.reply-color-index];
+                        }
+
+                        VerticalLayout {
+                            Text {
+                                text: data.reply-sender;
+                                color: Theme.name-palette[data.reply-color-index];
+                                font-size: 11px;
+                                font-weight: 600;
+                            }
+
+                            Text {
+                                text: data.reply-excerpt;
+                                overflow: elide;
+                                color: Theme.text-secondary;
+                                font-size: 11px;
+                            }
+                        }
+                    }
+
+                    if data.media != MediaGlyph.none: Rectangle {
+                        width: 240px;
+                        height: 150px;
+                        border-radius: 10px;
+                        background: @linear-gradient(135deg, hsv(data.media-hue, 0.55, 0.5) 0%, hsv(mod(data.media-hue + 40, 360), 0.55, 0.42) 100%);
+
+                        Image {
+                            width: 40px;
+                            height: 40px;
+                            source: Icons.get(data.media == MediaGlyph.photo ? "image" : "play");
+                            colorize: white.with-alpha(0.9);
+                        }
+                    }
+
+                    if data.text != "": Text {
+                        text: data.text;
+                        wrap: word-wrap;
+                        color: Theme.text-primary;
+                        font-size: 14px;
+                    }
+
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 4px;
+
+                        Text {
+                            text: data.time;
+                            color: Theme.text-secondary;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                        }
+
+                        if data.outgoing: Image {
+                            width: 15px;
+                            height: 15px;
+                            source: Icons.get(data.tick == TickState.sent ? "check-single" : "check-double");
+                            colorize: data.tick == TickState.read ? Theme.accent : Theme.text-secondary;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

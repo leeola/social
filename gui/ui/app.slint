@@ -1,11 +1,35 @@
-import { AppData, AvatarData, ChatRowData, Logic, RailEntry } from "globals.slint";
+import {
+    AppData,
+    AvatarData,
+    ChatHeaderData,
+    ChatRowData,
+    Logic,
+    MediaGlyph,
+    MessageRowData,
+    RailEntry,
+    RowKind,
+    TickState,
+} from "globals.slint";
 import { Theme } from "theme.slint";
 import { AppRail } from "app_rail.slint";
 import { ChatList } from "chat_list.slint";
+import { ChatView } from "chat_view.slint";
 import { Placeholder } from "placeholder.slint";
 
 // Rust only sees what the main file exports.
-export { AppData, AvatarData, ChatRowData, Logic, Theme, RailEntry }
+export {
+    AppData,
+    AvatarData,
+    ChatHeaderData,
+    ChatRowData,
+    Logic,
+    MediaGlyph,
+    MessageRowData,
+    RailEntry,
+    RowKind,
+    Theme,
+    TickState,
+}
 
 export component AppWindow inherits Window {
     title: "social";
@@ -18,14 +42,27 @@ export component AppWindow inherits Window {
     HorizontalLayout {
         AppRail { }
 
-        if AppData.active-module == 0: chat-area := HorizontalLayout {
-            ChatList { }
+        // The chat area stays instantiated while hidden, because `scroll-messages-to-end` reaches
+        // into it and an element inside an `if` cannot be referenced from outside it. The
+        // placeholder overlays the same space for the other modules.
+        Rectangle {
+            chat-area := HorizontalLayout {
+                visible: AppData.active-module == 0;
 
-            Rectangle { }
-        }
+                ChatList { }
 
-        if AppData.active-module != 0: Placeholder {
-            entry: AppData.rail-entries[AppData.active-module];
+                chat-view := ChatView { }
+            }
+
+            if AppData.active-module != 0: Placeholder {
+                width: 100%;
+                height: 100%;
+                entry: AppData.rail-entries[AppData.active-module];
+            }
         }
+    }
+
+    public function scroll-messages-to-end() {
+        chat-view.scroll-to-end();
     }
 }

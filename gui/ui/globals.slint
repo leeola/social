@@ -27,12 +27,61 @@ export struct ChatRowData {
     selected: bool,
 }
 
+// What a message-list row draws. Date separators and system events are centered pills.
+export enum RowKind { date-separator, system, message }
+
+// The placeholder glyph a media bubble shows in place of real media.
+export enum MediaGlyph { none, photo, video }
+
+// Delivery state of an outgoing message, drawn as tick marks.
+export enum TickState { sent, delivered, read }
+
+// The message pane header for the selected chat.
+export struct ChatHeaderData {
+    name: string,
+    avatar: AvatarData,
+    subtitle: string,
+    // The subtitle draws in the accent color, as it does for "online" and "typing".
+    subtitle-accent: bool,
+    typing: bool,
+}
+
+// One message-list row, fully resolved by `view_model::message_rows`.
+//
+// Pill rows only use `kind` and `text`. `first` and `last` mark a row's place in a run of
+// consecutive messages from one author, and the color indexes pick from `Theme.name-palette`.
+export struct MessageRowData {
+    kind: RowKind,
+    text: string,
+    outgoing: bool,
+    first: bool,
+    last: bool,
+    show-sender: bool,
+    show-avatar: bool,
+    sender: string,
+    // Uppercased first character of `sender`, since the UI has no way to slice a string.
+    sender-initial: string,
+    sender-color-index: int,
+    has-reply: bool,
+    reply-sender: string,
+    reply-color-index: int,
+    reply-excerpt: string,
+    media: MediaGlyph,
+    // Hue in degrees of the placeholder gradient behind a media glyph.
+    media-hue: float,
+    time: string,
+    tick: TickState,
+}
+
 // State the Rust side pushes into the UI. The UI only reads it.
 export global AppData {
     in property <[RailEntry]> rail-entries;
     // Index into `rail-entries` of the module whose view fills the content area.
     in property <int> active-module;
     in property <[ChatRowData]> chat-rows;
+    in property <ChatHeaderData> header;
+    in property <[MessageRowData]> message-rows;
+    in property <bool> selected-chat-is-group;
 }
 
 // User actions the UI reports to the Rust side, which updates `AppState` and pushes the result

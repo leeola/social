@@ -1,15 +1,15 @@
 use app_state::{AppState, Module};
-use mock_data::ChatId;
+use mock_data::{ChatId, ChatKind};
 use slint::{ComponentHandle, ModelRc, PlatformError, VecModel, Weak};
-use std::{cell::RefCell, rc::Rc};
-use ui::{AppData, AppWindow, ChatRowData, Logic, RailEntry};
+use std::{
+    cell::{Cell, RefCell},
+    rc::Rc,
+};
+use ui::{AppData, AppWindow, ChatRowData, Logic, MessageRowData, RailEntry};
 
 pub mod app_state;
 pub mod assets;
-pub mod avatar;
-pub mod chat_view;
 pub mod composer;
-pub mod message;
 pub mod mock_data;
 pub mod theme;
 pub mod view_model;
@@ -25,10 +25,13 @@ pub mod ui {
 ///
 /// The window handle is weak because the callbacks that hold this live inside the window, and a
 /// strong handle would keep the window alive forever.
-#[derive(Clone)]
 struct View {
     app: Weak<AppWindow>,
     chat_rows: Rc<VecModel<ChatRowData>>,
+    message_rows: Rc<VecModel<MessageRowData>>,
+    /// The chat and message count the message list was last built for, so the list is rebuilt
+    /// and re-anchored to the newest message only when either changes.
+    shown_messages: Cell<Option<(ChatId, usize)>>,
 }
 
 impl View {
@@ -37,15 +40,25 @@ impl View {
         let Some(app) = self.app.upgrade() else {
             return;
         };
+        let data = app.global::<AppData<'_>>();
 
         let active_module = Module::ALL
             .iter()
             .position(|module| *module == state.active_module)
             .expect("Module::ALL lists every module");
-        app.global::<AppData<'_>>()
-            .set_active_module(active_module as i32);
+        data.set_active_module(active_module as i32);
 
         self.chat_rows.set_vec(view_model::chat_rows(state));
+
+        let chat = state.selected_chat();
+        data.set_header(view_model::header(chat));
+        data.set_selected_chat_is_group(matches!(chat.kind, ChatKind::Group { .. }));
+
+        let shown = Some((chat.id, chat.messages.len()));
+        if self.shown_messages.replace(shown) != shown {
+            self.message_rows.set_vec(view_model::message_rows(chat));
+            app.invoke_scroll_messages_to_end();
+        }
     }
 }
 
@@ -56,10 +69,12 @@ impl View {
 pub fn build() -> Result<AppWindow, PlatformError> {
     let app = AppWindow::new()?;
     let state = Rc::new(RefCell::new(AppState::new()));
-    let view = View {
+    let view = Rc::new(View {
         app: app.as_weak(),
         chat_rows: Rc::new(VecModel::default()),
-    };
+        message_rows: Rc::new(VecModel::default()),
+        shown_messages: Cell::new(None),
+    });
 
     let rail_entries: Vec<RailEntry> = Module::ALL
         .iter()
@@ -72,6 +87,8 @@ pub fn build() -> Result<AppWindow, PlatformError> {
         .set_rail_entries(ModelRc::new(VecModel::from(rail_entries)));
     app.global::<AppData<'_>>()
         .set_chat_rows(ModelRc::from(view.chat_rows.clone()));
+    app.global::<AppData<'_>>()
+        .set_message_rows(ModelRc::from(view.message_rows.clone()));
 
     view.sync(&state.borrow());
 

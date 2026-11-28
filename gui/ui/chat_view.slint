@@ -1,0 +1,80 @@
+import { ListView } from "std-widgets.slint";
+import { AppData } from "globals.slint";
+import { Avatar } from "avatar.slint";
+import { Icons } from "icons.slint";
+import { MessageRow } from "message_row.slint";
+import { Theme } from "theme.slint";
+import { TypingDots } from "typing_dots.slint";
+
+// The message pane for the selected chat, with its header above the message list.
+export component ChatView {
+    VerticalLayout {
+        HorizontalLayout {
+            height: 64px;
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 8px;
+            cross-axis-alignment: center;
+
+            Avatar {
+                data: AppData.header.avatar;
+                size: 40px;
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 1px;
+
+                Text {
+                    text: AppData.header.name;
+                    overflow: elide;
+                    color: Theme.text-primary;
+                    font-size: 15px;
+                    font-weight: 600;
+                }
+
+                HorizontalLayout {
+                    alignment: start;
+                    spacing: 6px;
+                    cross-axis-alignment: center;
+
+                    Text {
+                        text: AppData.header.subtitle;
+                        color: AppData.header.subtitle-accent ? Theme.accent : Theme.text-secondary;
+                        font-size: 13px;
+                    }
+
+                    if AppData.header.typing: TypingDots {
+                        color: Theme.accent;
+                    }
+                }
+            }
+
+            for icon in ["search", "phone", "more"]: TouchArea {
+                width: 40px;
+                height: 40px;
+
+                Image {
+                    width: 20px;
+                    height: 20px;
+                    source: Icons.get(icon);
+                    colorize: Theme.text-secondary;
+                }
+            }
+        }
+
+        message-list := ListView {
+            vertical-stretch: 1;
+
+            for row in AppData.message-rows: MessageRow {
+                data: row;
+                group: AppData.selected-chat-is-group;
+            }
+        }
+    }
+
+    public function scroll-to-end() {
+        message-list.ensure-row-visible(AppData.message-rows.length - 1, ScrollBehavior.instant);
+    }
+}
