@@ -131,6 +131,10 @@ fn row_timestamp(chat: &Chat) -> &'static str {
     }
 }
 
+/// The one-line summary of the chat's last message, shown under the chat name.
+///
+/// Line breaks become spaces because the row has room for one line, and Slint's `Text` still
+/// breaks on '\n' when it elides.
 fn last_message_preview(chat: &Chat) -> String {
     let Some(msg) = chat.messages.last() else {
         return String::new();
@@ -146,16 +150,17 @@ fn last_message_preview(chat: &Chat) -> String {
             kind: MediaKind::Video,
             ..
         } => "Video",
-        MessageBody::System(text) => return text.to_string(),
+        MessageBody::System(text) => return text.replace('\n', " "),
     };
 
-    match &msg.author {
+    let preview = match &msg.author {
         Author::Me => format!("You: {body}"),
         Author::Other { name } => match chat.kind {
             ChatKind::Group { .. } => format!("{name}: {body}"),
             _ => body.to_string(),
         },
-    }
+    };
+    preview.replace('\n', " ")
 }
 
 fn message_row(message: &Message, first: bool, last: bool, is_group: bool) -> MessageRowData {
@@ -291,12 +296,19 @@ mod tests {
                     "Today",
                 )],
             ),
+            chat(DM, vec![message(Author::Me, text("hello\nx"), "Today")]),
         ]
         .map(|chat| last_message_preview(&chat));
 
         assert_eq!(
             previews,
-            ["You: on my way", "Ana: hi all", "Photo", "Ana joined"]
+            [
+                "You: on my way",
+                "Ana: hi all",
+                "Photo",
+                "Ana joined",
+                "You: hello x"
+            ]
         );
     }
 
