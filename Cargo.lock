@@ -4089,7 +4089,6 @@ dependencies = [
 name = "social_gui"
 version = "0.1.0"
 dependencies = [
- "fontique",
  "i-slint-backend-testing",
  "png",
  "slint",

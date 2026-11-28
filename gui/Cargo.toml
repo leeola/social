@@ -12,10 +12,6 @@ name = "social"
 path = "src/bin/social.rs"
 
 [dependencies]
-# FIXME: This dependency exists only to turn on fontique's fontconfig-dlopen feature. gpui's
-# font-kit enables yeslogic-fontconfig-sys/dlopen for the whole build, and the fontique that
-# slint uses fails to compile against it without the matching feature.
-fontique = { version = "0.12", features = ["fontconfig-dlopen"] }
 slint.workspace = true
 
 [build-dependencies]
