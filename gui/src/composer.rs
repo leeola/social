@@ -1,7 +1,6 @@
 use crate::{
     app_state::AppState,
     assets::icon,
-    mock_data::{Author, Message, MessageBody, ReadState, Timestamp},
     theme::{Theme, radius, space},
 };
 use gpui::{
@@ -810,31 +809,16 @@ impl Composer {
     }
 
     fn submit(&mut self, cx: &mut Context<'_, Self>) {
-        let text = self.input.read(cx).content().trim().to_owned();
-        if text.is_empty() {
-            return;
-        }
-
-        let chat_id = self.app_state.read(cx).selected_chat_id;
-        self.app_state.update(cx, move |state, cx| {
-            if let Some(chat) = state.chats.iter_mut().find(|chat| chat.id == chat_id) {
-                let id = chat.messages.iter().map(|m| m.id).max().unwrap_or(0) + 1;
-                chat.messages.push(Message {
-                    id,
-                    author: Author::Me,
-                    body: MessageBody::Text(text),
-                    reply: None,
-                    timestamp: Timestamp {
-                        day_label: "Today",
-                        time: "12:04",
-                    },
-                    read_state: ReadState::Sent,
-                });
-            }
+        let text = self.input.read(cx).content().to_owned();
+        let sent = self.app_state.update(cx, |state, cx| {
+            let sent = state.send_message(&text);
             cx.notify();
+            sent
         });
 
-        self.input.update(cx, |input, cx| input.clear(cx));
+        if sent {
+            self.input.update(cx, |input, cx| input.clear(cx));
+        }
     }
 }
 

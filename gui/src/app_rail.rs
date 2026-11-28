@@ -10,8 +10,6 @@ use gpui::{
 };
 use std::time::Duration;
 
-const RAIL_MODULES: [Module; 4] = [Module::Chat, Module::Gifs, Module::Wiki, Module::Calendar];
-
 /// The left app-module rail.
 ///
 /// A fixed-width vertical strip of module buttons with the active module
@@ -54,7 +52,10 @@ impl AppRail {
                     .text_color(icon_color),
             )
             .on_click(move |_event, _window, cx| {
-                app_state.update(cx, |state, cx| state.set_module(module, cx));
+                app_state.update(cx, |state, cx| {
+                    state.set_module(module);
+                    cx.notify();
+                });
             })
     }
 
@@ -110,7 +111,7 @@ impl Render for AppRail {
             .py(space::SM)
             .gap(space::XS)
             .children(
-                RAIL_MODULES
+                Module::ALL
                     .into_iter()
                     .map(|module| self.module_button(module, module == active, theme)),
             )

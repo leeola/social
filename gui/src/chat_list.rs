@@ -54,7 +54,10 @@ impl ChatList {
             .child(middle_column(chat, theme))
             .child(meta_column(chat, theme))
             .on_click(move |_event, _window, cx| {
-                app_state.update(cx, |state, cx| state.select_chat(chat_id, cx));
+                app_state.update(cx, |state, cx| {
+                    state.select_chat(chat_id);
+                    cx.notify();
+                });
             })
             .into_any_element()
     }
